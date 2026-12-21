@@ -26,6 +26,7 @@ def main():
     parser.add_argument('--sample', action='store_true',  default=False)
     parser.add_argument('--eval', action='store_true',  default=False)
     parser.add_argument('--change_val', action='store_true',  default=False)
+    parser.add_argument('--target_class', type=int, default=None)
 
     args = parser.parse_args()
     raw_config = lib.load_config(args.config)
@@ -38,6 +39,7 @@ def main():
             real_data_path=raw_config['real_data_path'],
             **raw_config['smote_params'],
             seed=raw_config['seed'],
+            target_class=raw_config.get('target_class', None),
             use_risk_variable=raw_config.get('risk_conditioning', False),
             change_val=args.change_val
         )

@@ -1,4 +1,5 @@
 import os
+from random import seed
 import lib
 import argparse
 import numpy as np
@@ -107,6 +108,7 @@ def sample_smote(
     change_val = False,
     save = True,
     use_risk_variable = False,
+    target_class = None,
     seed = 0
 ):
     lam1 = 0.0 + frac_lam_del / 2
@@ -130,6 +132,23 @@ def sample_smote(
         X_num['val'], X_cat['val'], y['val'] = lib.read_pure_data(real_data_path, 'val', target_prefix=target_prefix)
     X_num['test'], X_cat['test'], y['test'] = lib.read_pure_data(real_data_path, 'test', target_prefix=target_prefix)
 
+    # subset_size = 100000
+    # rng = np.random.default_rng(seed)
+
+    # subset_indices = rng.choice(
+    #     X_num['train'].shape[0],
+    #     size=min(subset_size, X_num['train'].shape[0]),
+    #     replace=False,
+    # )
+
+    # X_num['train'] = X_num['train'][subset_indices]
+
+    # if X_cat['train'] is not None:
+    #     X_cat['train'] = X_cat['train'][subset_indices]
+
+    # y['train'] = y['train'][subset_indices]
+    # print("Cut size of dataset to ", X_num['train'].shape[0], "samples")
+
 
     X = {k: X_num[k] for k in X_num.keys()}
     original_num_features = X['train'].shape[1]
@@ -137,6 +156,11 @@ def sample_smote(
     if is_regression:
         X['train'] = np.concatenate([X["train"], y["train"].reshape(-1, 1)], axis=1, dtype=object)
         y['train'] = np.where(y["train"] > np.median(y["train"]), 1, 0)
+
+    if target_class is not None:
+        X_num['train'] = X_num['train'][y['train'] == target_class]
+        X_cat['train'] = X_cat['train'][y['train'] == target_class] if X_cat['train'] is not None else None
+        y['train'] = np.where(y["train"] == target_class, 1, 0)
     
     n_num_features = X['train'].shape[1]
     n_cat_features = X_cat['train'].shape[1] if X_cat['train'] is not None else 0
@@ -207,10 +231,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('data_path',  type=str)
     parser.add_argument('method', type=str)
+    parser.add_argument('--target_class', type=int)
 
     args = parser.parse_args()
 
-    sample_smote(args.data_path, args.method, save=False)
+    sample_smote(args.data_path, args.method, target_class=args.target_class, save=False)
 
 if __name__ == '__main__':
     main()
